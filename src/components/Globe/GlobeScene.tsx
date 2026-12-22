@@ -1,10 +1,12 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Earth } from './Earth'
+import { EarthGroup } from './EarthGroup'
 import { Sun } from './Sun'
-import { getEarthPosition } from '../../utils/sunUtils'
+import { ServerInfo } from '../UI/ServerInfo'
+import { Server } from '../../data/servers'
+import { getEarthPosition, ORBIT_RADIUS } from '../../utils/sunUtils'
 
 function CameraFollower() {
   const controlsRef = useRef<any>(null)
@@ -20,15 +22,13 @@ function CameraFollower() {
     if (!initialized.current) {
       prevEarthPos.current.copy(earthPos)
       controls.target.copy(earthPos)
+      camera.position.copy(earthPos).add(new THREE.Vector3(0, 2, 5))
       initialized.current = true
       return
     }
 
-    // Дельта движения Земли
     const delta = earthPos.clone().sub(prevEarthPos.current)
     prevEarthPos.current.copy(earthPos)
-
-    // Двигаем камеру и target на дельту
     camera.position.add(delta)
     controls.target.add(delta)
   })
@@ -36,11 +36,11 @@ function CameraFollower() {
   return (
     <OrbitControls
       ref={controlsRef}
-      enableZoom={true}
-      enablePan={true}
-      enableRotate={true}
-      minDistance={1.2}
-      maxDistance={15}
+      enableZoom
+      enablePan
+      enableRotate
+      minDistance={1.5}
+      maxDistance={ORBIT_RADIUS * 3}
     />
   )
 }
@@ -74,16 +74,23 @@ function GlobeAtmosphere() {
 }
 
 export function GlobeScene() {
+  const [selectedServer, setSelectedServer] = useState<Server | null>(null)
+
   return (
-    <div style={{ width: '100vw', height: '100vh', background: '#000', overflow: 'hidden' }}>
-      <Canvas camera={{ position: [0, 1.5, 3], fov: 50 }} gl={{ antialias: true, alpha: true }}>
+    <div style={{ width: '100vw', height: '100vh', background: '#000', overflow: 'hidden', position: 'relative' }}>
+      <Canvas
+        camera={{ position: [0, 2, 5], fov: 50, near: 0.1, far: ORBIT_RADIUS * 10 }}
+        gl={{ antialias: true, alpha: true, logarithmicDepthBuffer: true }}
+      >
         <ambientLight intensity={0.05} />
-        <Stars radius={150} depth={80} count={7000} factor={4} saturation={0} fade speed={1} />
+        <Stars radius={ORBIT_RADIUS * 4} depth={ORBIT_RADIUS} count={9000} factor={4} saturation={0} fade speed={1} />
         <Sun />
-        <Earth />
+        <EarthGroup selectedServer={selectedServer} onSelectServer={setSelectedServer} />
         <GlobeAtmosphere />
         <CameraFollower />
       </Canvas>
+
+      <ServerInfo server={selectedServer} onClose={() => setSelectedServer(null)} />
     </div>
   )
 }

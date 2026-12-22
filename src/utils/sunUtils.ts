@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 export const ORBIT_RADIUS = 200
 export const ORBIT_SPEED = 0.0001
-export const EARTH_ROTATION_SPEED = 0.002
+export const EARTH_ROTATION_SPEED = 0.00005
 
 export const SUN_POSITION = new THREE.Vector3(0, 0, 0)
 export const SUN_RADIUS = 2
