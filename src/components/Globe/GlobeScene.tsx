@@ -1,5 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
+import { EffectComposer, Bloom } from '@react-three/postprocessing'
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
 import { EarthGroup } from './EarthGroup'
@@ -18,7 +19,6 @@ function CameraFollower() {
     const earthPos = getEarthPosition(clock.getElapsedTime())
     const controls = controlsRef.current
     if (!controls) return
-
     if (!initialized.current) {
       prevEarthPos.current.copy(earthPos)
       controls.target.copy(earthPos)
@@ -26,7 +26,6 @@ function CameraFollower() {
       initialized.current = true
       return
     }
-
     const delta = earthPos.clone().sub(prevEarthPos.current)
     prevEarthPos.current.copy(earthPos)
     camera.position.add(delta)
@@ -36,9 +35,7 @@ function CameraFollower() {
   return (
     <OrbitControls
       ref={controlsRef}
-      enableZoom
-      enablePan
-      enableRotate
+      enableZoom enablePan enableRotate
       minDistance={1.5}
       maxDistance={ORBIT_RADIUS * 3}
     />
@@ -50,8 +47,7 @@ function GlobeAtmosphere() {
     <mesh scale={1.08}>
       <sphereGeometry args={[1, 64, 64]} />
       <shaderMaterial
-        transparent
-        depthWrite={false}
+        transparent depthWrite={false}
         side={THREE.BackSide}
         blending={THREE.AdditiveBlending}
         vertexShader={`
@@ -88,6 +84,9 @@ export function GlobeScene() {
         <EarthGroup selectedServer={selectedServer} onSelectServer={setSelectedServer} />
         <GlobeAtmosphere />
         <CameraFollower />
+        <EffectComposer>
+          <Bloom luminanceThreshold={0.2} luminanceSmoothing={0.9} intensity={1.5} />
+        </EffectComposer>
       </Canvas>
 
       <ServerInfo server={selectedServer} onClose={() => setSelectedServer(null)} />

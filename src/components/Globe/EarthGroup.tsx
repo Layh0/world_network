@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Earth } from './Earth'
 import { ServerPoint } from './ServerPoint'
+import { TrafficManager } from './TrafficManager'
 import { servers, Server } from '../../data/servers'
 import { getEarthPosition, EARTH_ROTATION_SPEED } from '../../utils/sunUtils'
 
@@ -17,16 +18,14 @@ export function EarthGroup({ selectedServer, onSelectServer }: EarthGroupProps) 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime()
     if (!groupRef.current) return
-    // Орбита вокруг Солнца
     groupRef.current.position.copy(getEarthPosition(t))
-    // Вращение вокруг своей оси
     groupRef.current.rotation.y += EARTH_ROTATION_SPEED
   })
 
   return (
     <group ref={groupRef}>
       <Earth />
-      {servers.map((server) => (
+      {servers.map(server => (
         <ServerPoint
           key={server.id}
           server={server}
@@ -34,6 +33,8 @@ export function EarthGroup({ selectedServer, onSelectServer }: EarthGroupProps) 
           onSelect={onSelectServer}
         />
       ))}
+      {/* трафик теперь ВНУТРИ группы Земли */}
+      <TrafficManager />
     </group>
   )
 }
