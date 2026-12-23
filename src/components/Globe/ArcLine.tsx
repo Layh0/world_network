@@ -16,10 +16,9 @@ export function ArcLine({ route }: ArcLineProps) {
 
   const color = trafficColors[route.type]
   
-  // Создаём геометрию дуги
   const points = useMemo(() => {
-    const start = latLngToVector3(fromServer.lat, fromServer.lng, 1.01)
-    const end = latLngToVector3(toServer.lat, toServer.lng, 1.01)
+    const start = latLngToVector3(fromServer.lat, fromServer.lng, 1.05)
+    const end = latLngToVector3(toServer.lat, toServer.lng, 1.05)
     
     const curvePoints: THREE.Vector3[] = []
     const segments = 64
@@ -42,7 +41,9 @@ export function ArcLine({ route }: ArcLineProps) {
       <meshBasicMaterial
         color={color}
         transparent
-        opacity={0.3}
+        opacity={0.4}
+        depthTest={true}   // ← не просвечивает сквозь Землю
+        depthWrite={true}
       />
     </mesh>
   )

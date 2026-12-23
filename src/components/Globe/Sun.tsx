@@ -57,15 +57,31 @@ export function Sun() {
           vertexShader={sunVertex}
           fragmentShader={sunFragment}
           uniforms={{ time: { value: 0 } }}
+          depthWrite={true}
+          depthTest={true}
         />
       </Sphere>
 
       {/* Корона */}
       <Sphere args={[SUN_RADIUS * 1.05, 32, 32]}>
-        <meshBasicMaterial color="#ff8800" transparent opacity={0.15} side={THREE.BackSide} />
+        <meshBasicMaterial
+          color="#ff8800"
+          transparent
+          opacity={0.15}
+          side={THREE.BackSide}
+          depthWrite={false}  // ← корона не пишет в depth
+          depthTest={false}   // ← корона всегда видна
+        />
       </Sphere>
       <Sphere args={[SUN_RADIUS * 1.15, 32, 32]}>
-        <meshBasicMaterial color="#ffaa33" transparent opacity={0.07} side={THREE.BackSide} />
+        <meshBasicMaterial
+          color="#ffaa33"
+          transparent
+          opacity={0.07}
+          side={THREE.BackSide}
+          depthWrite={false}
+          depthTest={false}
+        />
       </Sphere>
 
       {/* Свет */}

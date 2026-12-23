@@ -54,7 +54,6 @@ export function AttackEffect({ position, color, onComplete }: AttackEffectProps)
         }
       })
       
-      // Если все частицы мертвы
       if (updated.every(p => p.life <= 0)) {
         setTimeout(() => onComplete(), 100)
       }

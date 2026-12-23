@@ -7,13 +7,18 @@ const earthVertex = `
   varying vec2 vUv;
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
+  varying float vDepth;
+  
   void main() {
     vUv = uv;
     vWorldNormal = normalize(mat3(modelMatrix) * normal);
     vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vDepth = mvPosition.z;
+    gl_Position = projectionMatrix * mvPosition;
   }
 `
+
 const earthFragment = `
   uniform sampler2D dayTexture;
   uniform sampler2D nightTexture;
@@ -21,6 +26,8 @@ const earthFragment = `
   varying vec2 vUv;
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
+  varying float vDepth;
+  
   void main() {
     vec3 N = normalize(vWorldNormal);
     vec3 L = normalize(sunPosition - vWorldPos);
@@ -34,6 +41,7 @@ const earthFragment = `
     float rim = 1.0 - abs(cosAngle);
     color += vec3(0.15, 0.35, 0.7) * pow(rim, 4.0) * 0.6;
     gl_FragColor = vec4(color, 1.0);
+    gl_FragDepth = gl_FragCoord.z;
   }
 `
 
@@ -56,6 +64,9 @@ export function Earth() {
           nightTexture: { value: nightMap },
           sunPosition: { value: SUN_POSITION.clone() },
         }}
+        transparent={false}   // ← Земля непрозрачная
+        depthWrite={true}     // ← пишет в буфер глубины
+        depthTest={true}     // ← важно: тестирует глубину
       />
     </Sphere>
   )

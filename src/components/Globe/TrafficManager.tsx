@@ -7,16 +7,19 @@ import { latLngToVector3 } from '../../utils/geoUtils'
 import { ArcLine } from './ArcLine'
 import { DataPacket } from './DataPacket'
 import { AttackEffect } from './AttackEffect'
+import { useSimulationStore } from '../../store/useSimulationStore'
+import { useTrafficStore } from '../../store/useTrafficStore'
 
 const trafficColorMap: Record<string, string> = {
   http: '#ffffff',
   dns: '#aa00ff',
   ssh: '#ff8800',
+  attack: '#ff2244',
 }
 
 export function TrafficManager() {
   const [activePackets, setActivePackets] = useState<Array<{
-    id: string; route: Route; key: number
+    id: string; route: Route; key: number; isAttack: boolean
   }>>([])
   const [explosions, setExplosions] = useState<Array<{
     id: string; position: THREE.Vector3; color: string; key: number
@@ -25,28 +28,55 @@ export function TrafficManager() {
   const packetId = useRef(0)
   const explosionId = useRef(0)
   const lastSpawn = useRef(0)
+  const lastAttackSpawn = useRef(0)
+
+  const { isPaused, trafficSpeed, attackTargetId } = useSimulationStore()
+  const { addPacket } = useTrafficStore()
 
   useFrame(({ clock }) => {
+    if (isPaused) return
     const time = clock.getElapsedTime()
-    // гарантированный спавн пакета каждые 1.2 сек
-    if (time - lastSpawn.current > 1.2) {
+
+    // Обычный трафик
+    if (time - lastSpawn.current > 1.2 / trafficSpeed) {
       lastSpawn.current = time
       const randomRoute = routes[Math.floor(Math.random() * routes.length)]
       const id = `packet-${packetId.current++}`
-      setActivePackets(prev => [...prev, { id, route: randomRoute, key: packetId.current }])
+      setActivePackets(prev => [...prev, { id, route: randomRoute, key: packetId.current, isAttack: false }])
+      addPacket(randomRoute.type)
+    }
+
+    // DDoS-атака: много пакетов в цель
+    if (attackTargetId && time - lastAttackSpawn.current > 0.15) {
+      lastAttackSpawn.current = time
+      const target = servers.find(s => s.id === attackTargetId)
+      if (target) {
+        // берём случайный сервер как источник
+        const sources = servers.filter(s => s.id !== attackTargetId)
+        const source = sources[Math.floor(Math.random() * sources.length)]
+        const attackRoute: Route = {
+          id: `attack-${packetId.current}`,
+          from: source.id,
+          to: target.id,
+          type: 'http', // тип не важен, цвет зададим отдельно
+          latency: 50,
+        }
+        const id = `packet-${packetId.current++}`
+        setActivePackets(prev => [...prev, { id, route: attackRoute, key: packetId.current, isAttack: true }])
+        addPacket('attack')
+      }
     }
   })
 
-  const handlePacketComplete = useCallback((packetIdStr: string, route: Route) => {
-    setActivePackets(prev => prev.filter(p => p.id !== packetIdStr))
+  const handlePacketComplete = useCallback((pid: string, route: Route, isAttack: boolean) => {
+    setActivePackets(prev => prev.filter(p => p.id !== pid))
     const toServer = servers.find(s => s.id === route.to)
     if (toServer) {
-      const position = latLngToVector3(toServer.lat, toServer.lng, 1.01)
+      const position = latLngToVector3(toServer.lat, toServer.lng, 1.08)
+      const color = isAttack ? '#ff2244' : trafficColorMap[route.type]
       setExplosions(prev => [...prev, {
         id: `explosion-${explosionId.current++}`,
-        position,
-        color: trafficColorMap[route.type],
-        key: explosionId.current,
+        position, color, key: explosionId.current,
       }])
     }
   }, [])
@@ -63,8 +93,9 @@ export function TrafficManager() {
         <DataPacket
           key={p.key}
           route={p.route}
-          speed={0.6}
-          onComplete={() => handlePacketComplete(p.id, p.route)}
+          speed={p.isAttack ? 0.9 : 0.6 * trafficSpeed}
+          colorOverride={p.isAttack ? '#ff2244' : undefined}
+          onComplete={() => handlePacketComplete(p.id, p.route, p.isAttack)}
         />
       ))}
 

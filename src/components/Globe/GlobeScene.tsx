@@ -8,6 +8,9 @@ import { Sun } from './Sun'
 import { ServerInfo } from '../UI/ServerInfo'
 import { Server } from '../../data/servers'
 import { getEarthPosition, ORBIT_RADIUS } from '../../utils/sunUtils'
+import { ControlPanel } from '../UI/ControlPanel'
+import { TrafficStats } from '../UI/TrafficStats'
+import { Legend } from '../UI/Legend'
 
 function CameraFollower() {
   const controlsRef = useRef<any>(null)
@@ -47,7 +50,9 @@ function GlobeAtmosphere() {
     <mesh scale={1.08}>
       <sphereGeometry args={[1, 64, 64]} />
       <shaderMaterial
-        transparent depthWrite={false}
+        transparent
+        depthWrite={false}    // ← атмосфера не блокирует другие объекты
+        depthTest={true}      // ← но тестирует глубину (не просвечивает сквозь Землю)
         side={THREE.BackSide}
         blending={THREE.AdditiveBlending}
         vertexShader={`
@@ -90,6 +95,9 @@ export function GlobeScene() {
       </Canvas>
 
       <ServerInfo server={selectedServer} onClose={() => setSelectedServer(null)} />
+      <ControlPanel />
+      <TrafficStats />
+      <Legend />
     </div>
   )
 }
