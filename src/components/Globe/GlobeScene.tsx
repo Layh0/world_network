@@ -11,6 +11,8 @@ import { getEarthPosition, ORBIT_RADIUS } from '../../utils/sunUtils'
 import { ControlPanel } from '../UI/ControlPanel'
 import { TrafficStats } from '../UI/TrafficStats'
 import { Legend } from '../UI/Legend'
+import { Header } from '../Layout/Header'
+import { Footer } from '../Layout/Footer'
 
 function CameraFollower() {
   const controlsRef = useRef<any>(null)
@@ -98,6 +100,8 @@ export function GlobeScene() {
       <ControlPanel />
       <TrafficStats />
       <Legend />
+      <Header />
+      <Footer />
     </div>
   )
 }

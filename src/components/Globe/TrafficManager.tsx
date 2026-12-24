@@ -17,6 +17,11 @@ const trafficColorMap: Record<string, string> = {
   attack: '#ff2244',
 }
 
+// Лимиты пакетов для оптимизации FPS
+const MAX_NORMAL_PACKETS = 50
+const MAX_ATTACK_PACKETS = 100
+const TOTAL_PACKET_LIMIT = 150
+
 export function TrafficManager() {
   const [activePackets, setActivePackets] = useState<Array<{
     id: string; route: Route; key: number; isAttack: boolean
@@ -37,8 +42,17 @@ export function TrafficManager() {
     if (isPaused) return
     const time = clock.getElapsedTime()
 
-    // Обычный трафик
-    if (time - lastSpawn.current > 1.2 / trafficSpeed) {
+    // Считаем текущее количество пакетов по типам
+    const normalCount = activePackets.filter(p => !p.isAttack).length
+    const attackCount = activePackets.filter(p => p.isAttack).length
+    const totalCount = activePackets.length
+
+    // Обычный трафик (с лимитом)
+    if (
+      time - lastSpawn.current > 1.2 / trafficSpeed &&
+      normalCount < MAX_NORMAL_PACKETS &&
+      totalCount < TOTAL_PACKET_LIMIT
+    ) {
       lastSpawn.current = time
       const randomRoute = routes[Math.floor(Math.random() * routes.length)]
       const id = `packet-${packetId.current++}`
@@ -46,19 +60,23 @@ export function TrafficManager() {
       addPacket(randomRoute.type)
     }
 
-    // DDoS-атака: много пакетов в цель
-    if (attackTargetId && time - lastAttackSpawn.current > 0.15) {
+    // DDoS-атака (с отдельным лимитом)
+    if (
+      attackTargetId &&
+      time - lastAttackSpawn.current > 0.15 &&
+      attackCount < MAX_ATTACK_PACKETS &&
+      totalCount < TOTAL_PACKET_LIMIT
+    ) {
       lastAttackSpawn.current = time
       const target = servers.find(s => s.id === attackTargetId)
       if (target) {
-        // берём случайный сервер как источник
         const sources = servers.filter(s => s.id !== attackTargetId)
         const source = sources[Math.floor(Math.random() * sources.length)]
         const attackRoute: Route = {
           id: `attack-${packetId.current}`,
           from: source.id,
           to: target.id,
-          type: 'http', // тип не важен, цвет зададим отдельно
+          type: 'http',
           latency: 50,
         }
         const id = `packet-${packetId.current++}`
