@@ -1,26 +1,25 @@
 import { Server } from '../data/servers'
 
-// Группирует серверы по координатам и добавляет смещение
+// Разносит серверы в одной локации по кругу
 export function getServerOffset(server: Server, allServers: Server[]): { lat: number; lng: number } {
-  // Находим все серверы с такими же координатами
   const sameLocationServers = allServers.filter(
-    s => Math.abs(s.lat - server.lat) < 0.01 && Math.abs(s.lng - server.lng) < 0.01
+    s => Math.abs(s.lat - server.lat) < 1.0 && Math.abs(s.lng - server.lng) < 1.0
   )
-  
-  // Если сервер один — без смещения
+
   if (sameLocationServers.length === 1) {
     return { lat: server.lat, lng: server.lng }
   }
-  
-  // Находим индекс текущего сервера в группе
+
   const index = sameLocationServers.findIndex(s => s.id === server.id)
-  
-  // Смещение по окружности (радиус 0.5 градуса)
-  const angle = (index / sameLocationServers.length) * Math.PI * 2
-  const offsetRadius = 0.5
-  
+  const total = sameLocationServers.length
+
+  // Угол для распределения по кругу
+  const angle = (index / total) * Math.PI * 2
+  // Радиус смещения в градусах — увеличен, чтобы точки не сливались
+  const offsetRadius = 3.5
+
   return {
-    lat: server.lat + Math.cos(angle) * offsetRadius,
-    lng: server.lng + Math.sin(angle) * offsetRadius,
+    lat: server.lat + Math.sin(angle) * offsetRadius,
+    lng: server.lng + Math.cos(angle) * offsetRadius,
   }
 }

@@ -1,38 +1,79 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
-import { EffectComposer, Bloom } from '@react-three/postprocessing'
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect, useCallback } from 'react'
 import * as THREE from 'three'
 import { EarthGroup } from './EarthGroup'
 import { Sun } from './Sun'
 import { ServerInfo } from '../UI/ServerInfo'
-import { Server } from '../../data/servers'
-import { getEarthPosition, ORBIT_RADIUS } from '../../utils/sunUtils'
 import { ControlPanel } from '../UI/ControlPanel'
 import { TrafficStats } from '../UI/TrafficStats'
 import { Legend } from '../UI/Legend'
-import { Header } from '../Layout/Header'
-import { Footer } from '../Layout/Footer'
+import { Server } from '../../data/servers'
+import { getEarthPosition, ORBIT_RADIUS } from '../../utils/sunUtils'
 
 function CameraFollower() {
   const controlsRef = useRef<any>(null)
-  const { camera } = useThree()
+  const { camera, gl } = useThree()
   const prevEarthPos = useRef(new THREE.Vector3())
   const initialized = useRef(false)
+  const isResetting = useRef(false)
+  const resetProgress = useRef(0)
+  const lastRightClick = useRef(0)
+
+  const initialOffset = new THREE.Vector3(0, 2, 5)
+
+  // Двойной ПКМ = сброс камеры
+  useEffect(() => {
+    const canvas = gl.domElement
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.button !== 2) return // только правая кнопка
+      const now = performance.now()
+      if (now - lastRightClick.current < 400) {
+        // двойной клик ПКМ
+        isResetting.current = true
+        resetProgress.current = 0
+      }
+      lastRightClick.current = now
+    }
+
+    canvas.addEventListener('pointerdown', handlePointerDown)
+    return () => canvas.removeEventListener('pointerdown', handlePointerDown)
+  }, [gl])
 
   useFrame(({ clock }) => {
     const earthPos = getEarthPosition(clock.getElapsedTime())
     const controls = controlsRef.current
     if (!controls) return
+
+    // Анимация возврата камеры
+    if (isResetting.current) {
+      resetProgress.current += 0.04
+
+      const targetPos = earthPos.clone().add(initialOffset)
+      camera.position.lerp(targetPos, 0.1)
+      controls.target.lerp(earthPos, 0.1)
+      controls.update()
+
+      if (resetProgress.current >= 1) {
+        isResetting.current = false
+        prevEarthPos.current.copy(earthPos)
+      }
+      return
+    }
+
+    // Обычное следование за Землёй
     if (!initialized.current) {
       prevEarthPos.current.copy(earthPos)
       controls.target.copy(earthPos)
-      camera.position.copy(earthPos).add(new THREE.Vector3(0, 2, 5))
+      camera.position.copy(earthPos).add(initialOffset)
       initialized.current = true
       return
     }
+
     const delta = earthPos.clone().sub(prevEarthPos.current)
     prevEarthPos.current.copy(earthPos)
+
     camera.position.add(delta)
     controls.target.add(delta)
   })
@@ -40,7 +81,9 @@ function CameraFollower() {
   return (
     <OrbitControls
       ref={controlsRef}
-      enableZoom enablePan enableRotate
+      enableZoom
+      enablePan
+      enableRotate
       minDistance={1.5}
       maxDistance={ORBIT_RADIUS * 3}
     />
@@ -53,8 +96,7 @@ function GlobeAtmosphere() {
       <sphereGeometry args={[1, 64, 64]} />
       <shaderMaterial
         transparent
-        depthWrite={false}    // ← атмосфера не блокирует другие объекты
-        depthTest={true}      // ← но тестирует глубину (не просвечивает сквозь Землю)
+        depthWrite={false}
         side={THREE.BackSide}
         blending={THREE.AdditiveBlending}
         vertexShader={`
@@ -91,17 +133,12 @@ export function GlobeScene() {
         <EarthGroup selectedServer={selectedServer} onSelectServer={setSelectedServer} />
         <GlobeAtmosphere />
         <CameraFollower />
-        <EffectComposer>
-          <Bloom luminanceThreshold={0.2} luminanceSmoothing={0.9} intensity={1.5} />
-        </EffectComposer>
       </Canvas>
 
       <ServerInfo server={selectedServer} onClose={() => setSelectedServer(null)} />
       <ControlPanel />
       <TrafficStats />
       <Legend />
-      <Header />
-      <Footer />
     </div>
   )
 }
