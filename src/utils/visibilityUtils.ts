@@ -1,12 +1,8 @@
-import * as THREE from 'three'
+import type { Vector3 } from 'three'
 
-export function isVisibleFromCamera(
-  point: THREE.Vector3,
-  cameraPosition: THREE.Vector3,
-  sphereCenter: THREE.Vector3,
-  _sphereRadius: number = 1  // ← добавь подчёркивание
-): boolean {
-  const normal = point.clone().sub(sphereCenter).normalize()
-  const toCamera = cameraPosition.clone().sub(point).normalize()
-  return normal.dot(toCamera) > 0
+export function isVisibleFromCamera(point: Vector3, camera: Vector3, center: Vector3): boolean {
+  // Only the sign of the dot product matters, so no normalization is needed.
+  return (point.x - center.x) * (camera.x - point.x)
+    + (point.y - center.y) * (camera.y - point.y)
+    + (point.z - center.z) * (camera.z - point.z) > 0
 }

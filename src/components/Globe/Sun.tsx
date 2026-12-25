@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Sphere } from '@react-three/drei'
+import { Sphere } from '@react-three/drei/core/shapes'
 import * as THREE from 'three'
 import { SUN_RADIUS } from '../../utils/sunUtils'
 

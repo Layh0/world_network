@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getArcPoint, latLngToVector3 } from '../src/utils/geoUtils.ts'
+import { createArc, latLngToVector3 } from '../src/utils/geoUtils.ts'
 import { servers } from '../src/data/servers.ts'
 import { routes } from '../src/data/routes.ts'
 import { attackScenarios } from '../src/data/attackScenarios.ts'
@@ -23,9 +23,11 @@ test('Дуги остаются над Землёй и приходят в за�
   points.push(points[0].clone().negate())
   for (const a of points) {
     for (const b of points) {
-      assert.ok(getArcPoint(a, b, 0).distanceTo(a) < 1e-6)
-      assert.ok(getArcPoint(a, b, 1).distanceTo(b) < 1e-6)
-      for (let i = 1; i < 64; i++) assert.ok(getArcPoint(a, b, i / 64).length() > 1)
+      const sample = createArc(a, b)
+      const target = a.clone()
+      assert.ok(sample(0).distanceTo(a) < 1e-6)
+      assert.ok(sample(1).distanceTo(b) < 1e-6)
+      for (let i = 1; i < 64; i++) assert.ok(sample(i / 64, target).length() > 1)
     }
   }
 })

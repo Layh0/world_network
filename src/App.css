@@ -64,3 +64,4 @@ footer.panel { bottom: 20px; left: 50%; transform: translateX(-50%); padding: 12
   .info { position: static; width: auto; margin: 0 12px 12px; max-height: none; background: #0a1626 }
   .info p { display: inline-block; margin-right: 10px }
 }
+.loading { display: grid; place-items: center; height: 100%; color: #adc0d6 }

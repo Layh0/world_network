@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Sphere, Html } from '@react-three/drei'
+import { Html } from '@react-three/drei/web/Html'
+import { Sphere } from '@react-three/drei/core/shapes'
 import * as THREE from 'three'
-import { Server, serverTypeColors, servers } from '../../data/servers'
-import { latLngToVector3 } from '../../utils/geoUtils'
-import { getServerOffset } from '../../utils/serverUtils'
+import { Server, serverTypeColors } from '../../data/servers'
+import { positions } from '../../utils/networkUtils'
 import { isVisibleFromCamera } from '../../utils/visibilityUtils'
 import { useSimulationStore } from '../../store/useSimulationStore'
 
@@ -25,13 +25,13 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
   const attackTargetId = useSimulationStore((s) => s.attackTargetId)
   const isUnderAttack = attackTargetId === server.id
 
-  const offsetCoords = getServerOffset(server, servers)
-  const localPosition = latLngToVector3(offsetCoords.lat, offsetCoords.lng, 1.035)
+  const localPosition = positions.get(server.id)!
   const color = serverTypeColors[server.type]
 
   // Цвет при атаке — красный
   const displayColor = isUnderAttack ? '#ff2244' : color
 
+  const center = useRef(new THREE.Vector3())
   const worldPos = useRef(new THREE.Vector3())
 
   useFrame(({ clock }) => {
@@ -40,7 +40,7 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
       // При атаке пульсация быстрее и сильнее
       const speed = isUnderAttack ? 8 : 2
       const amplitude = isUnderAttack ? 0.3 : 0.15
-      const pulse = Math.sin(clock.getElapsedTime() * speed) * amplitude + 1
+      const pulse = Math.sin(clock.elapsedTime * speed) * amplitude + 1
       meshRef.current.scale.setScalar(scale * pulse)
     }
 
@@ -48,7 +48,7 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
     if (glowRef.current) {
       const glowSpeed = isUnderAttack ? 8 : 2
       const baseOpacity = isUnderAttack ? 0.7 : (hovered || isSelected ? 0.5 : 0.25)
-      const glowPulse = Math.sin(clock.getElapsedTime() * glowSpeed) * 0.2 + 1
+      const glowPulse = Math.sin(clock.elapsedTime * glowSpeed) * 0.2 + 1
       const mat = glowRef.current.material as THREE.MeshBasicMaterial
       if (mat) {
         mat.opacity = baseOpacity * glowPulse
@@ -58,7 +58,7 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
     if (groupRef.current) {
       groupRef.current.getWorldPosition(worldPos.current)
 
-      const earthCenter = new THREE.Vector3()
+      const earthCenter = center.current
       if (groupRef.current.parent) {
         groupRef.current.parent.getWorldPosition(earthCenter)
       }

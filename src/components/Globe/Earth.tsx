@@ -1,7 +1,8 @@
 import day from '../../../node_modules/three-globe/example/img/earth-blue-marble.jpg'
 import night from '../../../node_modules/three-globe/example/img/earth-night.jpg'
 import { useRef } from 'react'
-import { Sphere, useTexture } from '@react-three/drei'
+import { useTexture } from '@react-three/drei/core/Texture'
+import { Sphere } from '@react-three/drei/core/shapes'
 import * as THREE from 'three'
 import { SUN_POSITION } from '../../utils/sunUtils'
 
