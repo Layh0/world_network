@@ -15,11 +15,11 @@ export function getArcPoint(
   progress: number,
   height: number = 0.3
 ): THREE.Vector3 {
-  const point = new THREE.Vector3().lerpVectors(start, end, progress)
-  const midPoint = new THREE.Vector3().lerpVectors(start, end, 0.5)
-  const distance = start.distanceTo(end)
-  const arcHeight = distance * height
-  const normalizedMid = midPoint.clone().normalize()
-  const offset = normalizedMid.multiplyScalar(arcHeight * Math.sin(progress * Math.PI))
-  return point.add(offset)
+  const radius = start.length() + (end.length() - start.length()) * progress
+  const lift = start.distanceTo(end) * height * Math.sin(progress * Math.PI)
+  const rotation = new THREE.Quaternion().setFromUnitVectors(
+    start.clone().normalize(), end.clone().normalize()
+  )
+  return start.clone().applyQuaternion(new THREE.Quaternion().slerp(rotation, progress))
+    .setLength(radius + lift)
 }

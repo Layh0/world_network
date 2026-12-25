@@ -1,25 +1,18 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { Route, trafficColors } from '../../data/routes'
-import { servers } from '../../data/servers'
-import { latLngToVector3, getArcPoint } from '../../utils/geoUtils'
+import { positions } from '../../utils/networkUtils'
+import { getArcPoint } from '../../utils/geoUtils'
 
 interface ArcLineProps {
   route: Route
 }
 
 export function ArcLine({ route }: ArcLineProps) {
-  const fromServer = servers.find(s => s.id === route.from)
-  const toServer = servers.find(s => s.id === route.to)
-  
-  if (!fromServer || !toServer) return null
-
   const color = trafficColors[route.type]
-  
   const points = useMemo(() => {
-    const start = latLngToVector3(fromServer.lat, fromServer.lng, 1.05)
-    const end = latLngToVector3(toServer.lat, toServer.lng, 1.05)
-    
+    const start = positions.get(route.from)!
+    const end = positions.get(route.to)!
     const curvePoints: THREE.Vector3[] = []
     const segments = 64
     
@@ -29,11 +22,11 @@ export function ArcLine({ route }: ArcLineProps) {
     }
     
     return curvePoints
-  }, [fromServer, toServer])
+  }, [route])
 
   const geometry = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3(points)
-    return new THREE.TubeGeometry(curve, 64, 0.003, 8, false)
+    return new THREE.TubeGeometry(curve, 64, 0.002, 8, false)
   }, [points])
 
   return (
@@ -41,7 +34,7 @@ export function ArcLine({ route }: ArcLineProps) {
       <meshBasicMaterial
         color={color}
         transparent
-        opacity={0.4}
+        opacity={0.68} toneMapped={false}
         depthTest={true}   // ← не просвечивает сквозь Землю
         depthWrite={true}
       />

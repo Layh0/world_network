@@ -1,3 +1,5 @@
+import day from '../../../node_modules/three-globe/example/img/earth-blue-marble.jpg'
+import night from '../../../node_modules/three-globe/example/img/earth-night.jpg'
 import { useRef } from 'react'
 import { Sphere, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
@@ -34,24 +36,21 @@ const earthFragment = `
     float cosAngle = dot(N, L);
     float dayFactor = smoothstep(-0.15, 0.25, cosAngle);
     vec3 day   = texture2D(dayTexture, vUv).rgb;
-    vec3 night = texture2D(nightTexture, vUv).rgb * 2.2;
+    vec3 night = texture2D(nightTexture, vUv).rgb * 1.65;
     vec3 color = mix(night, day, dayFactor);
     float diff = max(0.0, cosAngle);
     color = mix(color, day * (0.2 + 0.8 * diff), dayFactor);
     float rim = 1.0 - abs(cosAngle);
     color += vec3(0.15, 0.35, 0.7) * pow(rim, 4.0) * 0.6;
-    gl_FragColor = vec4(color, 1.0);
-    gl_FragDepth = gl_FragCoord.z;
+    gl_FragColor = vec4(color + vec3(0.015, 0.055, 0.12), 1.0);
+
   }
 `
 
 export function Earth() {
   const matRef = useRef<THREE.ShaderMaterial>(null)
 
-  const [dayMap, nightMap] = useTexture([
-    'https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg',
-    'https://unpkg.com/three-globe/example/img/earth-night.jpg',
-  ])
+  const [dayMap, nightMap] = useTexture([day, night])
 
   return (
     <Sphere args={[1, 64, 64]}>

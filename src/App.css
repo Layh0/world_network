@@ -1,9 +1,66 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+* { box-sizing: border-box }
+body { margin: 0; background: #030811; color: #ecf5ff; font: 14px/1.45 'Segoe UI', sans-serif }
+main { height: 100dvh; position: relative; overflow: hidden; background: radial-gradient(ellipse at 55% 48%, #0c2341, transparent 67%) }
+.scene { position: absolute; inset: 64px 0 0; isolation: isolate }
+button, input { font: inherit; color: inherit; background: transparent; border: 0; min-width: 0 }
+button, summary, input[type=range] { cursor: pointer }
+button, header, h2, .search, .speed, footer, footer span, .status, .series div { display: flex; align-items: center; gap: 9px }
+button { padding: 8px; border-radius: 8px; text-align: left }
+button:hover { background: #233750 }
+button:focus-visible, summary:focus-visible { outline: 2px solid #65daff }
+svg { flex-shrink: 0 }
+header { position: relative; z-index: 4; height: 64px; padding: 0 24px; background: #070f1df5; border-bottom: 1px solid #223249 }
+header strong { font-size: 19px; letter-spacing: -.5px }
+.logo, h2 svg, .focus { color: #71ddff }
+.status { margin-left: 18px; color: #5deacd; font-size: 13px }
+i { display: inline-block; height: 7px; width: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 9px currentColor; flex-shrink: 0 }
+.search { position: relative; margin-left: auto; background: #101e30; border: 1px solid #263952; padding: 0 10px; height: 37px; width: min(320px, 42vw); border-radius: 10px; color: #afc5de }
+.search:focus-within { border-color: #57c8f2 }
+.search input { flex: 1; outline: none; color: white }
+input::placeholder { color: #97aac2 }
+.panel { background: #091423ed; border: 1px solid #283951; border-radius: 16px; padding: 17px; box-shadow: 0 10px 38px #0004; backdrop-filter: blur(14px); color: #adc0d6 }
+.results, aside, footer, .info { position: absolute; z-index: 2 }
+.results { top: 44px; right: 0; width: max(100%, 300px); max-height: 55dvh; overflow: auto; padding: 6px }
+.results button, .info > button { width: 100%; font-size: 13px }
+small { color: #99aec9; display: block; font-size: 12px; margin-left: auto }
+aside { left: 22px; top: 86px; width: 265px; max-height: calc(100dvh - 105px); overflow: auto; scrollbar-width: thin }
+h2 { font-size: 16px; margin: 0; color: #edf6ff }
+h2 button { margin-left: auto }
+.stats strong { font: 600 34px 'Segoe UI', sans-serif; color: white; font-variant-numeric: tabular-nums }
+.bar { display: flex; background: #223145; height: 5px; border-radius: 4px; overflow: hidden; margin: 13px 0 17px }
+.series { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; font-size: 13px }
+b { color: #edf6ff; margin-left: auto; font-variant-numeric: tabular-nums }
+.stats p, h3, summary { border-top: 1px solid #263850; padding-top: 13px; margin: 15px 0 0; font-size: 13px }
+.controls { margin-top: 12px }
+.speed button, .focus { background: #18374e; color: #9de7ff; font-weight: 600; justify-content: center }
+.speed input { width: 90px; accent-color: #63dafa }
+summary, h3 { font-weight: 600; color: #eef5ff; margin-bottom: 7px }
+.scenario { width: 100%; font-size: 13px; color: #e1ebfa }
+.scenario svg { color: #ff6a8a }
+.scenario[aria-pressed=true] { background: #502035 }
+.info { top: 86px; right: 22px; width: 305px; max-height: calc(100dvh - 110px); overflow: auto }
+.info p { margin: 6px 0 }
+.focus { margin-top: 14px }
+footer.panel { bottom: 20px; left: 50%; transform: translateX(-50%); padding: 12px 20px; gap: 22px; font-size: 11px; letter-spacing: 1px; border-radius: 30px }
+@media (max-width: 1000px) {
+  .scene { left: 250px }
+  footer.panel { left: calc(50% + 125px) }
 }
-
-body {
-  overflow: hidden; /* Убираем скролл */
+@media (max-width: 760px) {
+  main { overflow: auto; display: flex; flex-direction: column; align-items: stretch }
+  main > * { flex-shrink: 0 }
+  header { order: -2; position: sticky; top: 0 }
+  .scene { order: -1 }
+  aside { order: 2 }
+  header { padding: 0 10px; gap: 6px; height: 56px }
+  header strong { font-size: 14px; line-height: 1.1; max-width: 64px }
+  .status, footer.panel { display: none }
+  .search { flex: 1; min-width: 0 }
+  .results { width: min(310px, 90vw); right: -40px }
+  .scene { position: relative; height: 58dvh; inset: auto }
+  aside { position: relative; width: auto; left: auto; top: auto; margin: 0 12px 16px; max-height: none; display: flex; flex-direction: column-reverse }
+  .controls { margin: 0 0 12px }
+  .speed input { flex: 1 }
+  .info { position: static; width: auto; margin: 0 12px 12px; max-height: none; background: #0a1626 }
+  .info p { display: inline-block; margin-right: 10px }
 }

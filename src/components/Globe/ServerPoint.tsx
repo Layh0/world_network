@@ -26,7 +26,7 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
   const isUnderAttack = attackTargetId === server.id
 
   const offsetCoords = getServerOffset(server, servers)
-  const localPosition = latLngToVector3(offsetCoords.lat, offsetCoords.lng, 1.08)
+  const localPosition = latLngToVector3(offsetCoords.lat, offsetCoords.lng, 1.035)
   const color = serverTypeColors[server.type]
 
   // Цвет при атаке — красный
@@ -72,8 +72,9 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
     <group ref={groupRef} position={localPosition}>
       {/* Hitbox для клика */}
       <Sphere
-        args={[0.1, 16, 16]}
+        args={[0.045, 16, 16]}
         onPointerOver={(e) => {
+          if (!groupRef.current?.visible) return
           e.stopPropagation()
           setHovered(true)
           document.body.style.cursor = 'pointer'
@@ -83,8 +84,9 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
           document.body.style.cursor = 'auto'
         }}
         onClick={(e) => {
+          if (!groupRef.current?.visible) return
           e.stopPropagation()
-          onSelect(server)
+          if (e.delta < 5) onSelect(server)
         }}
         visible={false}
       >
@@ -92,18 +94,18 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
       </Sphere>
 
       {/* Визуальная точка */}
-      <Sphere ref={meshRef} args={[0.035, 16, 16]}>
+      <Sphere ref={meshRef} args={[0.021, 16, 16]}>
         <meshBasicMaterial
-          color={displayColor}
+          color={displayColor} toneMapped={false}
           depthWrite={true}
           depthTest={true}
         />
       </Sphere>
 
       {/* Свечение */}
-      <Sphere ref={glowRef} args={[0.07, 16, 16]}>
+      <Sphere ref={glowRef} args={[0.043, 16, 16]}>
         <meshBasicMaterial
-          color={displayColor}
+          color={displayColor} toneMapped={false}
           transparent
           opacity={hovered || isSelected ? 0.5 : 0.25}
           depthWrite={true}
@@ -113,7 +115,7 @@ export function ServerPoint({ server, isSelected, onSelect }: ServerPointProps) 
 
       {/* Tooltip */}
       {hovered && (
-        <Html distanceFactor={1.5} position={[0, 0.1, 0]}>
+        <Html style={{ pointerEvents: "none" }} zIndexRange={[2, 1]} position={[0, 0.1, 0]}>
           <div
             style={{
               background: 'rgba(0, 0, 0, 0.9)',

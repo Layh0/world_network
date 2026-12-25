@@ -1,62 +1,33 @@
 import { useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import { Sphere } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Route, trafficColors } from '../../data/routes'
-import { servers } from '../../data/servers'
-import { latLngToVector3, getArcPoint } from '../../utils/geoUtils'
-import { isVisibleFromCamera } from '../../utils/visibilityUtils'
+import { getArcPoint } from '../../utils/geoUtils'
+import { positions } from '../../utils/networkUtils'
+import { useSimulationStore } from '../../store/useSimulationStore'
 
-interface DataPacketProps {
+interface Props {
   route: Route
   speed: number
   onComplete: () => void
-  colorOverride?: string 
+  colorOverride?: string
 }
 
-export function DataPacket({ route, speed, onComplete }: DataPacketProps) {
-  const meshRef = useRef<THREE.Mesh>(null)
-  const progressRef = useRef(0)
-  const { camera } = useThree()
-  
-  const fromServer = servers.find(s => s.id === route.from)
-  const toServer = servers.find(s => s.id === route.to)
-  
-  if (!fromServer || !toServer) return null
-
-  const color = trafficColors[route.type]
-  const start = latLngToVector3(fromServer.lat, fromServer.lng, 1.05)
-  const end = latLngToVector3(toServer.lat, toServer.lng, 1.05)
-
-  const worldPos = useRef(new THREE.Vector3())
-  const earthCenter = useRef(new THREE.Vector3())
-
+export function DataPacket({ route, speed, onComplete, colorOverride }: Props) {
+  const mesh = useRef<THREE.Mesh>(null)
+  const progress = useRef(0)
+  const start = positions.get(route.from)!
+  const end = positions.get(route.to)!
   useFrame((_, delta) => {
-    if (!meshRef.current) return
-    
-    progressRef.current += delta * speed
-    
-    if (progressRef.current >= 1) {
-      onComplete()
-      progressRef.current = 0
-    }
-    
-    const position = getArcPoint(start, end, progressRef.current, 0.3)
-    meshRef.current.position.copy(position)
-    
-    // Проверяем видимость в мировых координатах
-    if (meshRef.current.parent) {
-      meshRef.current.parent.localToWorld(worldPos.current.copy(position))
-      meshRef.current.parent.parent?.getWorldPosition(earthCenter.current)
-      
-      const visible = isVisibleFromCamera(worldPos.current, camera.position, earthCenter.current)
-      meshRef.current.visible = visible
-    }
+    if (!mesh.current || progress.current >= 1 || useSimulationStore.getState().isPaused) return
+    progress.current = Math.min(1, progress.current + Math.min(delta, 0.25) * speed)
+    mesh.current.position.copy(getArcPoint(start, end, progress.current))
+    if (progress.current === 1) onComplete()
   })
-
   return (
-    <Sphere ref={meshRef} args={[0.015, 16, 16]}>
-      <meshBasicMaterial color={color} />
-    </Sphere>
+    <mesh ref={mesh} position={start}>
+      <sphereGeometry args={[0.014, 12, 8]} />
+      <meshBasicMaterial color={colorOverride ?? trafficColors[route.type]} toneMapped={false} />
+    </mesh>
   )
 }
